@@ -231,15 +231,38 @@ describe('TranscriptionDetail.vue', () => {
       await wrapper.vm.confirmTranscribeAgain()
       await flushPromises()
 
-      expect(sendActionMock).toHaveBeenCalledWith('/api/asr/transcribe', {
-        method: 'POST',
+      expect(sendActionMock).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/task\/asr\.transcription-[0-9a-f-]{36}$/), {
+        method: 'PUT',
         data: {
-          project: 'test-project',
-          docs: ['doc1', 'doc2'],
-          language: 'en',
-          batch_size: 2
+          id: expect.stringMatching(/^asr\.transcription-[0-9a-f-]{36}$/),
+          name: 'asr.transcription',
+          args: {
+            project: 'test-project',
+            docs: ['doc1', 'doc2'],
+            language: 'en',
+            batch_size: 2
+          }
         }
       })
+    })
+  })
+
+  describe('transcribe again with a model', () => {
+    it('sends the previous model as args.model', async () => {
+      const task = { ...baseTask, args: { ...baseTask.args, config: { inference: { model: 'model-x' } } } }
+      sendActionMock.mockResolvedValueOnce(task)
+      sendActionMock.mockResolvedValueOnce({ taskId: 'asr.transcription-new-uuid' })
+      const { wrapper } = createWrapper(task)
+      await flushPromises()
+
+      const { useAsrStore } = await import('@/stores/asr')
+      useAsrStore().selectedLanguage = 'en'
+
+      await wrapper.vm.confirmTranscribeAgain()
+      await flushPromises()
+
+      const call = sendActionMock.mock.calls.find(c => c[1]?.method === 'PUT')
+      expect(call[1].data.args.model).toBe('model-x')
     })
   })
 
@@ -282,13 +305,18 @@ describe('TranscriptionDetail.vue', () => {
       await wrapper.vm.confirmTranscribeAgain()
       await flushPromises()
 
-      expect(sendActionMock).toHaveBeenCalledWith('/api/asr/transcribe', {
-        method: 'POST',
-        data: expect.objectContaining({
-          project: 'test-project',
-          docs: { match_all: {} },
-          language: 'fr'
-        })
+      expect(sendActionMock).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/task\/asr\.transcription-[0-9a-f-]{36}$/), {
+        method: 'PUT',
+        data: {
+          id: expect.stringMatching(/^asr\.transcription-[0-9a-f-]{36}$/),
+          name: 'asr.transcription',
+          args: {
+            project: 'test-project',
+            docs: { match_all: {} },
+            language: 'fr',
+            batch_size: 2
+          }
+        }
       })
     })
   })

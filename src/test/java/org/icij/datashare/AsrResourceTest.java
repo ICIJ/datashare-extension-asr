@@ -13,13 +13,11 @@ import org.junit.rules.TemporaryFolder;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
 import static org.fest.assertions.Assertions.assertThat;
-import static org.fest.assertions.MapAssert.entry;
 
 public class AsrResourceTest implements FluentRestTest {
     private static final String AVAILABLE_MODELS_PATH = "/available-models.json";
@@ -30,7 +28,6 @@ public class AsrResourceTest implements FluentRestTest {
     public static ProdWebServerRule server = new ProdWebServerRule();
     @Rule
     public TemporaryFolder tmpFolder = new TemporaryFolder();
-    private MockTaskManager taskManager;
     private PropertiesProvider propertiesProvider;
 
     @Override
@@ -40,12 +37,11 @@ public class AsrResourceTest implements FluentRestTest {
 
     @Before
     public void setUp() {
-        taskManager = new MockTaskManager();
         Properties props = new Properties();
         props.setProperty("artifactDir", tmpFolder.getRoot().getAbsolutePath());
         propertiesProvider = new PropertiesProvider(props);
         server.configure(routes -> routes
-                .add(new AsrResource(AVAILABLE_MODELS_PATH, taskManager, propertiesProvider))
+                .add(new AsrResource(AVAILABLE_MODELS_PATH, propertiesProvider))
                 .filter(new BasicAuthFilter("/api", "ds", DatashareUser.singleUser(USER_ID))));
     }
 
@@ -81,147 +77,11 @@ public class AsrResourceTest implements FluentRestTest {
     }
 
     @Test
-    public void test_transcribe_creates_task_and_returns_201() throws Exception {
-        // WHEN
-        String body = post("/api/asr/transcribe",
-                "{\"project\":\"" + PROJECT + "\",\"docs\":[\"doc1\"],\"language\":\"en\"}")
-                .withPreemptiveAuthentication(USER_ID, "null")
-                .response().content();
-        Map<String, Object> response = new ObjectMapper().readValue(body, new TypeReference<>() {});
-
-        // THEN
-        assertThat(response.get("taskId")).isNotNull();
-        assertThat(taskManager.startedTasks).hasSize(1);
-        assertThat(taskManager.startedTasks.getFirst().name).isEqualTo("asr.transcription");
-    }
-
-    @Test
-    public void test_transcribe_passes_args_to_task() throws Exception {
-        // WHEN
-        post("/api/asr/transcribe",
-                "{\"project\":\"" + PROJECT + "\",\"docs\":[\"doc1\",\"doc2\"],\"language\":\"en\",\"batch_size\":5}")
-                .withPreemptiveAuthentication(USER_ID, "null")
-                .should().respond(201);
-
-        // THEN
-        Map<String, Object> args = taskManager.startedTasks.getFirst().args;
-        assertThat(args).includes(
-                entry("project", PROJECT),
-                entry("batch_size", 5)
-        );
-        assertThat((List<?>) args.get("docs")).containsOnly("doc1", "doc2");
-    }
-
-    @Test
-    public void test_transcribe_default_batch_size() throws Exception {
-        // WHEN
-        post("/api/asr/transcribe",
-                "{\"project\":\"" + PROJECT + "\",\"docs\":[\"doc1\"],\"language\":\"en\"}")
-                .withPreemptiveAuthentication(USER_ID, "null")
-                .should().respond(201);
-
-        // THEN
-        assertThat(taskManager.startedTasks.getFirst().args.get("batch_size")).isEqualTo(2);
-    }
-
-    @Test
-    public void test_transcribe_missing_project_returns_400() {
-        // GIVEN
-        String bodyWithoutProject = "{\"docs\":[\"doc1\"]}";
-
+    public void test_transcribe_route_is_gone() {
         // WHEN/THEN
-        post("/api/asr/transcribe", bodyWithoutProject)
+        post("/api/asr/transcribe", "{}")
                 .withPreemptiveAuthentication(USER_ID, "null")
-                .should().respond(400).contain("missing project");
-    }
-
-    @Test
-    public void test_transcribe_missing_docs_returns_400() {
-        // GIVEN
-        String bodyWithoutDocs = "{\"project\":\"" + PROJECT + "\",\"language\":\"en\"}";
-
-        // WHEN/THEN
-        post("/api/asr/transcribe", bodyWithoutDocs)
-                .withPreemptiveAuthentication(USER_ID, "null")
-                .should().respond(400).contain("missing docs");
-    }
-
-    @Test
-    public void test_transcribe_missing_language_returns_400() {
-        // WHEN/THEN
-        post("/api/asr/transcribe",
-                "{\"project\":\"" + PROJECT + "\",\"docs\":[\"doc1\"]}")
-                .withPreemptiveAuthentication(USER_ID, "null")
-                .should().respond(400).contain("missing language");
-    }
-
-    @Test
-    public void test_transcribe_converts_language_to_datashare_format() throws Exception {
-        // WHEN
-        post("/api/asr/transcribe",
-                "{\"project\":\"" + PROJECT + "\",\"docs\":[\"doc1\"],\"language\":\"fr\"}")
-                .withPreemptiveAuthentication(USER_ID, "null")
-                .should().respond(201);
-
-        // THEN
-        assertThat(taskManager.startedTasks.getFirst().args.get("language")).isEqualTo("FRENCH");
-    }
-
-    @Test
-    public void test_toDatashareLanguage() {
-        assertThat(AsrResource.toDatashareLanguage("en")).isEqualTo("ENGLISH");
-        assertThat(AsrResource.toDatashareLanguage("fr")).isEqualTo("FRENCH");
-        assertThat(AsrResource.toDatashareLanguage("zh")).isEqualTo("CHINESE");
-        assertThat(AsrResource.toDatashareLanguage("de")).isEqualTo("GERMAN");
-    }
-
-    @Test
-    public void test_transcribe_unauthorized_project_returns_401() {
-        // WHEN/THEN
-        post("/api/asr/transcribe",
-                "{\"project\":\"other-project\",\"docs\":[\"doc1\"]}")
-                .withPreemptiveAuthentication(USER_ID, "null")
-                .should().respond(401);
-    }
-
-    @Test
-    public void test_transcribe_passes_model_inside_config() throws Exception {
-        // WHEN
-        post("/api/asr/transcribe",
-                "{\"project\":\"" + PROJECT + "\",\"docs\":[\"doc1\"],\"language\":\"en\",\"model\":\"parakeet\"}")
-                .withPreemptiveAuthentication(USER_ID, "null")
-                .should().respond(201);
-
-        // THEN
-        Map<String, Object> args = taskManager.startedTasks.getFirst().args;
-        assertThat(args.containsKey("model")).isFalse();
-        AsrConfig config = (AsrConfig) args.get("config");
-        assertThat(config).isEqualTo(AsrConfig.fromModel("parakeet"));
-    }
-
-    @Test
-    public void test_transcribe_without_model_has_no_config() throws Exception {
-        // WHEN
-        post("/api/asr/transcribe",
-                "{\"project\":\"" + PROJECT + "\",\"docs\":[\"doc1\"],\"language\":\"en\"}")
-                .withPreemptiveAuthentication(USER_ID, "null")
-                .should().respond(201);
-
-        // THEN
-        Map<String, Object> args = taskManager.startedTasks.getFirst().args;
-        assertThat(args.containsKey("config")).isFalse();
-    }
-
-    @Test
-    public void test_transcribe_returns_503_when_task_manager_is_down() {
-        // GIVEN
-        taskManager.setUp(false);
-
-        // WHEN/THEN
-        post("/api/asr/transcribe",
-                "{\"project\":\"" + PROJECT + "\",\"docs\":[\"doc1\"]}")
-                .withPreemptiveAuthentication(USER_ID, "null")
-                .should().respond(503).contain("task manager is unavailable");
+                .should().respond(404);
     }
 
     @Test

@@ -343,16 +343,11 @@ async function confirmTranscribeAgain() {
   const args = task.value?.args || {}
   const displayName = taskTitle.value
   try {
-    const response = await api.sendAction('/api/asr/transcribe', {
-      method: 'POST',
-      data: {
-        project: taskProject.value,
-        docs: isQueryBased.value ? docsQuery() : getDocs(),
-        model: args.config?.inference?.model,
-        language: asrStore.selectedLanguage,
-        batch_size: args.batch_size || 2
-      }
-    })
+    const response = await asrStore.transcribeBatch(
+      taskProject.value,
+      isQueryBased.value ? [] : getDocs(),
+      { model: args.config?.inference?.model, query: isQueryBased.value ? docsQuery() : undefined }
+    )
     const { href } = core.router.resolve({ name: 'task.transcriptions' })
     const linkLabel = core.i18n.global.t('asr.viewTranscriptions')
     toast?.success(core.i18n.global.t('asr.transcriptionLaunched', { name: displayName }), { href, linkLabel })
