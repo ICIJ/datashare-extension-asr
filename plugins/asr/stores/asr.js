@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import { useApi } from '@/composables/useApi'
+import { randomUuid } from '@/utils/uuid'
 
 const DEFAULT_BATCH_SIZE = 2
 
@@ -71,7 +72,7 @@ export const useAsrStore = defineStore('asr', () => {
   }
 
   async function transcribeBatch(project, docIds, { model, query } = {}) {
-    const id = `${ASR_TASK_PREFIX}${crypto.randomUUID()}`
+    const id = `${ASR_TASK_PREFIX}${randomUuid()}`
     const args = {
       project,
       docs: query ?? docIds,

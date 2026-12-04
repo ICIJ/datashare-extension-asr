@@ -247,6 +247,25 @@ describe('TranscriptionDetail.vue', () => {
     })
   })
 
+  describe('transcribe again with a model', () => {
+    it('sends the previous model as args.model', async () => {
+      const task = { ...baseTask, args: { ...baseTask.args, config: { inference: { model: 'model-x' } } } }
+      sendActionMock.mockResolvedValueOnce(task)
+      sendActionMock.mockResolvedValueOnce({ taskId: 'asr.transcription-new-uuid' })
+      const { wrapper } = createWrapper(task)
+      await flushPromises()
+
+      const { useAsrStore } = await import('@/stores/asr')
+      useAsrStore().selectedLanguage = 'en'
+
+      await wrapper.vm.confirmTranscribeAgain()
+      await flushPromises()
+
+      const call = sendActionMock.mock.calls.find(c => c[1]?.method === 'PUT')
+      expect(call[1].data.args.model).toBe('model-x')
+    })
+  })
+
   describe('query-based tasks', () => {
     const queryTask = {
       ...baseTask,
