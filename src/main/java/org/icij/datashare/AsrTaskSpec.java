@@ -48,7 +48,10 @@ public class AsrTaskSpec implements TaskSpec {
         taskArgs.put("docs", docs);
         taskArgs.put("language", toDatashareLanguage(l));
         if (args.containsKey("model")) {
-            taskArgs.put("config", AsrConfig.fromModel((String) args.get("model")));
+            if (!(args.get("model") instanceof String model)) {
+                throw new InvalidTaskArgs("invalid model");
+            }
+            taskArgs.put("config", AsrConfig.fromModel(model));
         }
         taskArgs.put("batch_size", args.getOrDefault("batch_size", 2));
         return taskArgs;

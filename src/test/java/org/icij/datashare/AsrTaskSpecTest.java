@@ -67,6 +67,23 @@ public class AsrTaskSpecTest {
     }
 
     @Test
+    public void test_prepare_passes_query_object_docs_as_is() throws Exception {
+        Map<String, Object> query = Map.of("query", Map.of("match_all", Map.of()));
+
+        Map<String, Object> prepared = spec.prepare(args("project", "p", "docs", query, "language", "en"), user);
+
+        assertThat(prepared.get("docs")).isEqualTo(query);
+    }
+
+    @Test
+    public void test_prepare_drops_unknown_keys() throws Exception {
+        Map<String, Object> prepared = spec.prepare(
+                args("project", "p", "docs", List.of("d"), "language", "en", "foo", "bar"), user);
+
+        assertThat(prepared.containsKey("foo")).isFalse();
+    }
+
+    @Test
     public void test_prepare_default_batch_size() throws Exception {
         assertThat(spec.prepare(args("project", "p", "docs", List.of("d"), "language", "en"), user)
                 .get("batch_size")).isEqualTo(2);
@@ -106,6 +123,13 @@ public class AsrTaskSpecTest {
 
         assertThat(prepared.containsKey("model")).isFalse();
         assertThat(prepared.get("config")).isEqualTo(AsrConfig.fromModel("parakeet"));
+    }
+
+    @Test
+    public void test_prepare_with_non_string_model_is_invalid() {
+        InvalidTaskArgs e = assertThrows(InvalidTaskArgs.class,
+                () -> spec.prepare(args("project", "p", "docs", List.of("d"), "language", "en", "model", 42), user));
+        assertThat(e.getMessage()).isEqualTo("invalid model");
     }
 
     @Test
