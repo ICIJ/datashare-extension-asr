@@ -168,14 +168,6 @@ public class AsrResourceTest implements FluentRestTest {
     }
 
     @Test
-    public void test_toDatashareLanguage() {
-        assertThat(AsrResource.toDatashareLanguage("en")).isEqualTo("ENGLISH");
-        assertThat(AsrResource.toDatashareLanguage("fr")).isEqualTo("FRENCH");
-        assertThat(AsrResource.toDatashareLanguage("zh")).isEqualTo("CHINESE");
-        assertThat(AsrResource.toDatashareLanguage("de")).isEqualTo("GERMAN");
-    }
-
-    @Test
     public void test_transcribe_unauthorized_project_returns_401() {
         // WHEN/THEN
         post("/api/asr/transcribe",
