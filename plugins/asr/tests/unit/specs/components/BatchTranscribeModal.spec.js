@@ -128,9 +128,9 @@ describe('BatchTranscribeModal.vue', () => {
       await wrapper.find('.btn-action').trigger('click')
       await flushPromises()
 
-      expect(sendActionMock).toHaveBeenCalledWith('/api/asr/transcribe', {
-        method: 'POST',
-        data: expect.objectContaining({ project: 'project-a', docs: ['doc1', 'doc2'], language: 'en', batch_size: 2, model: expect.any(String) })
+      expect(sendActionMock).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/task\/asr\.transcription-/), {
+        method: 'PUT',
+        data: expect.objectContaining({ name: 'asr.transcription', args: expect.objectContaining({ project: 'project-a', docs: ['doc1', 'doc2'], language: 'en', batch_size: 2, model: expect.any(String) }) })
       })
     })
 
@@ -152,13 +152,13 @@ describe('BatchTranscribeModal.vue', () => {
 
       // +1 for fetchModels call on mount
       expect(sendActionMock).toHaveBeenCalledTimes(3)
-      expect(sendActionMock).toHaveBeenCalledWith('/api/asr/transcribe', {
-        method: 'POST',
-        data: expect.objectContaining({ project: 'project-a', docs: ['doc1'], language: 'en', batch_size: 2, model: expect.any(String) })
+      expect(sendActionMock).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/task\/asr\.transcription-/), {
+        method: 'PUT',
+        data: expect.objectContaining({ name: 'asr.transcription', args: expect.objectContaining({ project: 'project-a', docs: ['doc1'], language: 'en', batch_size: 2, model: expect.any(String) }) })
       })
-      expect(sendActionMock).toHaveBeenCalledWith('/api/asr/transcribe', {
-        method: 'POST',
-        data: expect.objectContaining({ project: 'project-b', docs: ['doc2'], language: 'en', batch_size: 2, model: expect.any(String) })
+      expect(sendActionMock).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/task\/asr\.transcription-/), {
+        method: 'PUT',
+        data: expect.objectContaining({ name: 'asr.transcription', args: expect.objectContaining({ project: 'project-b', docs: ['doc2'], language: 'en', batch_size: 2, model: expect.any(String) }) })
       })
     })
 

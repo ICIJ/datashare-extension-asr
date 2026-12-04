@@ -71,17 +71,15 @@ export const useAsrStore = defineStore('asr', () => {
   }
 
   async function transcribeBatch(project, docIds, { model, query } = {}) {
-    const data = {
+    const id = `${ASR_TASK_PREFIX}${crypto.randomUUID()}`
+    const args = {
       project,
-      docs: docIds,
+      docs: query ?? docIds,
       model,
       language: selectedLanguage.value,
       batch_size: DEFAULT_BATCH_SIZE
     }
-    if (query) {
-      data.docs = query
-    }
-    return api.sendAction('/api/asr/transcribe', { method: 'POST', data })
+    return api.sendAction(`/api/task/${id}`, { method: 'PUT', data: { id, name: ASR_TASK_NAME, args } })
   }
 
   async function transcribe(project, docId, { model } = {}) {

@@ -86,9 +86,9 @@ describe('TranscriptionNew.vue', () => {
       await wrapper.vm.submit()
       await flushPromises()
 
-      const call = sendActionMock.mock.calls.find(c => c[0] === '/api/asr/transcribe')
+      const call = sendActionMock.mock.calls.find(c => c[0].startsWith('/api/task/asr.transcription-'))
       expect(call).toBeTruthy()
-      const docs = call[1].data.docs
+      const docs = call[1].data.args.docs
       expect(docs.bool).toBeTruthy()
       expect(docs.bool.filter).toEqual(
         expect.arrayContaining([
@@ -110,9 +110,9 @@ describe('TranscriptionNew.vue', () => {
       await wrapper.vm.submit()
       await flushPromises()
 
-      const call = sendActionMock.mock.calls.find(c => c[0] === '/api/asr/transcribe')
+      const call = sendActionMock.mock.calls.find(c => c[0].startsWith('/api/task/asr.transcription-'))
       expect(call).toBeTruthy()
-      const docs = call[1].data.docs
+      const docs = call[1].data.args.docs
       expect(docs.bool).toBeTruthy()
       expect(docs.bool.must).toEqual(
         expect.arrayContaining([
@@ -137,9 +137,9 @@ describe('TranscriptionNew.vue', () => {
       await wrapper.vm.submit()
       await flushPromises()
 
-      const call = sendActionMock.mock.calls.find(c => c[0] === '/api/asr/transcribe')
+      const call = sendActionMock.mock.calls.find(c => c[0].startsWith('/api/task/asr.transcription-'))
       expect(call).toBeTruthy()
-      expect(call[1].data.model).toBe('model-b')
+      expect(call[1].data.args.model).toBe('model-b')
     })
 
     it('does not submit when form is invalid', async () => {
