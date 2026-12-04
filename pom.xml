@@ -44,7 +44,7 @@
         <dependency>
             <groupId>org.icij.datashare</groupId>
             <artifactId>datashare-api</artifactId>
-            <version>16.1.0-SNAPSHOT</version>
+            <version>15.0.1</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
