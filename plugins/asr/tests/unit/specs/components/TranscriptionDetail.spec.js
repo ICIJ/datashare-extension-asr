@@ -231,13 +231,17 @@ describe('TranscriptionDetail.vue', () => {
       await wrapper.vm.confirmTranscribeAgain()
       await flushPromises()
 
-      expect(sendActionMock).toHaveBeenCalledWith('/api/asr/transcribe', {
-        method: 'POST',
+      expect(sendActionMock).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/task\/asr\.transcription-[0-9a-f-]{36}$/), {
+        method: 'PUT',
         data: {
-          project: 'test-project',
-          docs: ['doc1', 'doc2'],
-          language: 'en',
-          batch_size: 2
+          id: expect.stringMatching(/^asr\.transcription-[0-9a-f-]{36}$/),
+          name: 'asr.transcription',
+          args: {
+            project: 'test-project',
+            docs: ['doc1', 'doc2'],
+            language: 'en',
+            batch_size: 2
+          }
         }
       })
     })
@@ -282,13 +286,18 @@ describe('TranscriptionDetail.vue', () => {
       await wrapper.vm.confirmTranscribeAgain()
       await flushPromises()
 
-      expect(sendActionMock).toHaveBeenCalledWith('/api/asr/transcribe', {
-        method: 'POST',
-        data: expect.objectContaining({
-          project: 'test-project',
-          docs: { match_all: {} },
-          language: 'fr'
-        })
+      expect(sendActionMock).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/task\/asr\.transcription-[0-9a-f-]{36}$/), {
+        method: 'PUT',
+        data: {
+          id: expect.stringMatching(/^asr\.transcription-[0-9a-f-]{36}$/),
+          name: 'asr.transcription',
+          args: {
+            project: 'test-project',
+            docs: { match_all: {} },
+            language: 'fr',
+            batch_size: 2
+          }
+        }
       })
     })
   })
